@@ -1,0 +1,15 @@
+<%= form_with model: @report, url: reports_path, method: :post, local: true do |f| %>
+  <%= hidden_field_tag :authenticity_token, form_authenticity_token %>
+  <% if @report.errors.any? %>
+    <ul><% @report.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+  <% end %>
+  <label><%= f.label :title %><%= f.text_field :title, data: { testid: "report-title-input" } %></label>
+  <label><%= f.label :description %><%= f.text_area :description, data: { testid: "report-description-textarea" } %></label>
+  <label><%= f.label :report_type %>
+    <%= f.select :report_type, Feedback::Report::REPORT_TYPES, {}, data: { testid: "report-type-select" } %>
+  </label>
+  <div>
+    <%= f.submit "Send feedback", data: { testid: "feedback-submit-button" } %>
+    <%= link_to "Cancel", new_report_path, data: { testid: "feedback-cancel-button" } %>
+  </div>
+<% end %>
