@@ -17,6 +17,7 @@ Gem::Specification.new do |spec|
                   .uniq
   spec.require_paths = ["lib"]
 
+  spec.add_dependency "jwt", ">= 2.0"
   spec.add_dependency "rails", ">= 7.1", "< 9.0"
 
   spec.add_development_dependency "rspec", "~> 3.13"
