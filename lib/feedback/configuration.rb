@@ -34,10 +34,15 @@ module Feedback
         env["GITHUB_APP_INSTALLATION_ID"] || credentials_app[:app_installation_id]
     end
 
-    # PEM private key. Env vars commonly store newlines escaped as "\n"; normalize.
+    # PEM private key. Env vars commonly store newlines escaped as "\n", and the
+    # kamal secrets fetch -> extract -> shell -> docker pipeline can double-escape
+    # them to "\\n". Collapse one-or-more backslashes before n to a real newline
+    # so both survive (idempotent on already-real newlines); a single-pass
+    # gsub('\n', "\n") leaves a stray backslash on double-escaped keys, which
+    # makes OpenSSL reject the PEM ("Neither PUB key nor PRIV key").
     def github_app_private_key
       @github_app_private_key ||=
-        (env["GITHUB_APP_PRIVATE_KEY"] || credentials_app[:app_private_key])&.gsub('\n', "\n")
+        (env["GITHUB_APP_PRIVATE_KEY"] || credentials_app[:app_private_key])&.gsub(/\\+n/, "\n")
     end
 
     def github_app_configured?
