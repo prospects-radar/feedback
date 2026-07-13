@@ -33,7 +33,7 @@ module Feedback
           "Reported anonymously"
         end
 
-      <<~BODY.strip
+      body = <<~BODY.strip
         #{description}
 
         ---
@@ -43,6 +43,17 @@ module Feedback
         - **Browser:** #{user_agent.presence || 'n/a'}
         - #{reporter}
       BODY
+
+      # Machine-readable reporter marker. Invisible in the rendered issue, but
+      # the WebhookProcessor parses it to email replies back to the reporter
+      # without GitHub ever knowing who they are. Kept separate from the human
+      # "Reported by" line so a maintainer editing the body can't break routing.
+      body += "\n\n#{reporter_marker(reported_by_email)}" if reported_by_email.present?
+      body
+    end
+
+    def reporter_marker(email)
+      "<!-- feedback:reporter=#{email} -->"
     end
   end
 end

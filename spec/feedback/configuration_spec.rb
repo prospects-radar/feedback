@@ -23,6 +23,12 @@ RSpec.describe Feedback::Configuration do
     expect(Feedback.configuration).to be_a(described_class)
   end
 
+  it "reads the webhook secret from FEEDBACK_WEBHOOK_SECRET" do
+    config = described_class.new
+    allow(config).to receive(:env).and_return("FEEDBACK_WEBHOOK_SECRET" => "shh")
+    expect(config.webhook_secret).to eq("shh")
+  end
+
   describe "GitHub App identity" do
     it "is configured only when id, installation id and key are all present" do
       config = described_class.new
