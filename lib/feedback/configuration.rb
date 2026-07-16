@@ -9,11 +9,24 @@ module Feedback
   # configure the App credentials below; #github_token then mints a short-lived
   # installation token and the App identity wins over any static PAT.
   class Configuration
-    attr_writer :github_repo, :label_prefix,
+    attr_writer :github_repo, :label_prefix, :webhook_secret, :bot_login,
                 :github_app_id, :github_app_installation_id, :github_app_private_key
 
     def github_repo
       @github_repo ||= env["GITHUB_REPO"]
+    end
+
+    # Shared secret used to verify the X-Hub-Signature-256 HMAC on inbound
+    # GitHub webhook deliveries. Blank secret => webhook rejects everything.
+    def webhook_secret
+      @webhook_secret ||= env["FEEDBACK_WEBHOOK_SECRET"]
+    end
+
+    # GitHub login of the identity that posts feedback issues. Used as a webhook
+    # loop guard when posting via a PAT (author type is "User", not "Bot").
+    # Optional; when posting as a GitHub App the type check already suffices.
+    def bot_login
+      @bot_login ||= env["FEEDBACK_BOT_LOGIN"]
     end
 
     def label_prefix

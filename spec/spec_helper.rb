@@ -23,6 +23,7 @@ require "#{gem_root}/app/models/feedback/report"
 require "#{gem_root}/app/jobs/feedback/application_job"
 require "#{gem_root}/app/services/feedback/github_app_token"
 require "#{gem_root}/app/services/feedback/github_issue_service"
+require "#{gem_root}/app/services/feedback/webhook_processor"
 require "#{gem_root}/app/jobs/feedback/create_github_issue_job"
 
 Time.zone = "UTC"

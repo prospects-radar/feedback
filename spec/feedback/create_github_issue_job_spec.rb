@@ -27,6 +27,23 @@ RSpec.describe Feedback::CreateGithubIssueJob do
                                 reported_by_email: "a@b.c", reported_by_id: "7")
   end
 
+  it "appends a machine-readable reporter marker when identified" do
+    expect(service).to receive(:create_issue).with(
+      hash_including(body: a_string_including("<!-- feedback:reporter=a@b.c -->"))
+    ).and_return({ number: 1, html_url: "u" })
+
+    described_class.perform_now(title: "T", description: "D", report_type: "suggestion",
+                                reported_by_email: "a@b.c", reported_by_id: "7")
+  end
+
+  it "omits the reporter marker for anonymous reports" do
+    expect(service).to receive(:create_issue).with(
+      hash_including(body: satisfy { |b| !b.include?("feedback:reporter=") })
+    ).and_return({ number: 1, html_url: "u" })
+
+    described_class.perform_now(title: "T", description: "D", report_type: "other")
+  end
+
   it "marks the body anonymous when no reporter is given" do
     expect(service).to receive(:create_issue).with(
       hash_including(body: a_string_including("Reported anonymously"))
