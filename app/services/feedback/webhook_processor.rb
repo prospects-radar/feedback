@@ -9,9 +9,13 @@ module Feedback
   # testable without an ActionController/ActionMailer stack; the controller is a
   # thin HTTP shell that constructs this and maps the returned symbol to a code.
   #
-  # The reporter's email is never stored: it rides in an HTML-comment marker
-  # inside the issue body (see CreateGithubIssueJob#reporter_marker) and is read
-  # back out here. GitHub only ever sees the marker, never a subscription.
+  # The reporter's email is not stored on our side: it rides in an HTML-comment
+  # marker inside the issue body (see CreateGithubIssueJob#reporter_marker) and
+  # is read back out here. So GitHub does hold the address — it is inside the
+  # issue — which is why the organisation is on a paid plan, where the GitHub
+  # DPA and its standard contractual clauses apply. Drop back to free and this
+  # marker becomes an unlawful transfer; see docs/gdpr/M4-sub-processor-list.md
+  # § 4.3 for the pseudonymous-token alternative if that ever happens.
   class WebhookProcessor
     REPORTER_MARKER = /<!--\s*feedback:reporter=(.+?)\s*-->/
     EMAIL = /\A[^@\s]+@[^@\s]+\z/
