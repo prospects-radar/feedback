@@ -8,11 +8,18 @@ require "webmock/rspec"
 require "feedback"
 
 # The engine always runs inside a Rails host; standalone specs only need a
-# logger. Defined after `require "feedback"` so lib/feedback.rb's
-# `defined?(Rails)` guard still skips loading the engine.
+# logger and an environment. Defined after `require "feedback"` so
+# lib/feedback.rb's `defined?(Rails)` guard still skips loading the engine.
 module Rails
   def self.logger
     @logger ||= Logger.new(IO::NULL)
+  end
+
+  # EnvironmentInquirer rather than a plain string: the code under test asks
+  # `Rails.env.local?` to decide whether a missing GitHub token is a warning or
+  # a failure, and only the inquirer answers that.
+  def self.env
+    @env ||= ActiveSupport::EnvironmentInquirer.new("test")
   end
 end
 

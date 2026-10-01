@@ -63,10 +63,24 @@ RSpec.describe Feedback::CreateGithubIssueJob do
                                 screenshot: "data:image/jpeg;base64,QUJD")
   end
 
-  it "no-ops when GitHub is not configured" do
-    allow(Feedback.configuration).to receive(:enabled?).and_return(false)
-    expect(Feedback::GithubIssueService).not_to receive(:new)
-    described_class.perform_now(title: "T", description: "D", report_type: "error")
+  context "when GitHub is not configured" do
+    before { allow(Feedback.configuration).to receive(:enabled?).and_return(false) }
+
+    it "fails the job in a deployed environment rather than dropping the report" do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("production"))
+
+      expect(Feedback::GithubIssueService).not_to receive(:new)
+      expect { described_class.perform_now(title: "T", description: "D", report_type: "error") }
+        .to raise_error(Feedback::GithubIssueService::NotConfiguredError, /cannot file report "T"/)
+    end
+
+    it "only warns locally, where there is no App to configure" do
+      expect(Rails.logger).to receive(:warn).with(/GitHub not configured/)
+
+      expect(Feedback::GithubIssueService).not_to receive(:new)
+      expect { described_class.perform_now(title: "T", description: "D", report_type: "error") }
+        .not_to raise_error
+    end
   end
 
   it "retries on APIError" do

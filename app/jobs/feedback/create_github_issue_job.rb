@@ -8,10 +8,7 @@ module Feedback
 
     def perform(title:, description:, report_type:, page_url: nil, user_agent: nil,
                 screenshot: nil, reported_by_email: nil, reported_by_id: nil)
-      unless Feedback.configuration.enabled?
-        Rails.logger.warn("[feedback] GitHub not configured; dropping report #{title.inspect}")
-        return
-      end
+      return refuse_to_drop(title) unless Feedback.configuration.enabled?
 
       GithubIssueService.new.create_issue(
         title: "[#{report_type.to_s.capitalize}] #{title}",
@@ -23,6 +20,22 @@ module Feedback
     end
 
     private
+
+    # A report that reaches the queue with no GitHub credentials is a deployment
+    # fault, and swallowing it is how acceptance discarded every report for
+    # weeks while the form kept answering "your feedback was sent". Raising
+    # fails the job instead, which keeps the payload in the queue's
+    # failed-executions table (so nothing is actually lost) and hands the error
+    # to the tracker. Locally there is no App to configure and nobody to page,
+    # so there it stays a log line. NotConfiguredError is not APIError, so the
+    # retry_on above leaves it alone — retrying a missing env var is pointless.
+    def refuse_to_drop(title)
+      message = "[feedback] GitHub not configured; cannot file report #{title.inspect}"
+      raise GithubIssueService::NotConfiguredError, message unless Rails.env.local?
+
+      Rails.logger.warn(message)
+      nil
+    end
 
     def build_body(description:, report_type:, page_url:, user_agent:,
                    reported_by_email:, reported_by_id:)
